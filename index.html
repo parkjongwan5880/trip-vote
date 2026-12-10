@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>도쿄 첫날 1분 투표</title>
+<meta property="og:title" content="도쿄 첫날 1분 투표 🗳">
+<meta property="og:description" content="어디서 자고, 뭘 먹고, 뭘 구경할까요? 사진 누르고 보내기만 하면 끝!">
+<meta property="og:image" content="https://parkjongwan5880.github.io/trip-vote/img/cover.jpg">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#fff8f1;--ink:#2b2320;--mute:#85776e;--line:#eadfd6;--card:#fff;--hotel:#e5484d;--food:#f08c00;--see:#2f7df6;--ok:#12a150}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;padding-bottom:96px;-webkit-text-size-adjust:100%;word-break:keep-all}
+.wrap{max-width:560px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+.hero{position:relative;color:#fff;padding:150px 20px 22px;background:#222 center/cover no-repeat;background-image:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.78)),url(img/hero.jpg)}
+.hero .k{font-size:13px;font-weight:700;letter-spacing:.04em;opacity:.92}
+.hero h1{font-size:30px;line-height:1.2;margin:6px 0 10px;font-weight:800}
+.hero .lead{font-size:15px;opacity:.95}
+.how{display:flex;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.how li{flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:8px 6px;text-align:center;font-size:12.5px;font-weight:700;line-height:1.3}
+.how b{display:block;font-size:20px}
+section{padding:22px 16px 4px}
+h2{font-size:21px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2 .n{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-size:15px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+h2 small{font-size:12px;font-weight:700;color:#fff;background:var(--mute);border-radius:99px;padding:2px 9px}
+.sub{color:var(--mute);font-size:13.5px;margin:6px 0 12px}
+/* 하루 흐름 */
+.flow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:10px -16px 0;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.flow::-webkit-scrollbar{display:none}
+.flow div{flex:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 11px;text-align:center;min-width:78px}
+.flow b{display:block;font-size:20px;line-height:1.2}
+.flow span{display:block;font-size:12px;color:var(--mute);font-weight:700}
+.flow i{display:block;font-style:normal;font-size:12.5px;font-weight:700}
+/* 지도 */
+.filters{display:flex;gap:6px;margin:10px 0}
+.filters button{flex:1;border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:7px 4px;font-size:13px;font-weight:700}
+.filters button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#map{height:56vh;min-height:330px;max-height:520px;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:#e9e4dd;z-index:0}
+.nomap{padding:40px 20px;text-align:center;color:var(--mute)}
+.mapbox{position:relative}
+#zoomst{position:absolute;right:10px;top:10px;z-index:500;border:0;background:var(--ink);color:#fff;font-size:13px;font-weight:800;border-radius:99px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:8px 2px 0;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+.ln{width:22px;height:0;border-top:4px solid var(--hotel);display:inline-block}
+.ln.d{border-top:4px dotted #555}
+.mk{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.mk.hotel{background:var(--hotel);width:38px;height:38px;font-size:18px;border-radius:12px}
+.mk.food{background:var(--food)}
+.mk.see{background:var(--see)}
+.mk.etc{background:#fff;color:#222;font-size:16px;border-color:#555}
+.leaflet-marker-icon.on .mk{outline:4px solid var(--ok);outline-offset:1px}
+.pop{width:200px}
+.pop img{width:100%;height:110px;object-fit:cover;border-radius:10px;display:block}
+.pop b{display:block;font-size:15px;margin:6px 0 2px}
+.pop p{font-size:12.5px;color:var(--mute);margin:0 0 8px}
+.pop .pb{display:flex;gap:6px}
+.pop button,.pop a{flex:1;text-align:center;border:0;border-radius:10px;padding:8px 4px;font-size:13px;font-weight:800;text-decoration:none}
+.pop button{background:var(--ink);color:#fff}
+.pop button.on{background:var(--ok)}
+.pop a{background:#f1ebe5;color:var(--ink)}
+/* 숙소 카드 */
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:0 0 16px;box-shadow:0 2px 10px rgba(60,40,20,.06)}
+.hcard.sel{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok)}
+.pic{position:relative;display:block;padding-top:60%;background:#ddd;overflow:hidden}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pic .mk{position:absolute;left:10px;top:10px}
+.hb{padding:14px 14px 12px}
+.hb h3{font-size:20px;font-weight:800}
+.hn{font-size:13px;color:var(--mute);margin-top:1px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 10px}
+.facts div{background:#faf4ee;border-radius:12px;padding:9px 4px 8px;text-align:center}
+.facts b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.facts b i{font-style:normal;font-size:13px;margin-left:1px}
+.facts span{display:block;font-size:11.5px;color:var(--mute);line-height:1.35;margin-top:3px}
+.facts .far b{color:var(--hotel)}
+.pc{font-size:13.5px;display:grid;gap:3px;margin-bottom:12px}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rooms.one{grid-template-columns:1fr}
+.room{position:relative;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 10px 9px;display:block}
+.room span{display:block}
+.room .rt{font-weight:800;font-size:15px}
+.room .rs{font-size:12.5px;color:var(--mute)}
+.room .rp{font-size:13px;margin-top:5px}
+.room .rp b{font-size:20px;color:var(--hotel)}
+.room .rn{font-size:11.5px;color:var(--mute);margin-top:3px;line-height:1.35}
+.room[aria-pressed=true]{border-color:var(--ok);background:#effaf3}
+.room[aria-pressed=true]::after{content:"✔ 골랐어요";position:absolute;right:8px;top:8px;background:var(--ok);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 7px}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tomap,.gmap{border:0;background:#f1ebe5;border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none}
+.cx{font-size:12px;color:var(--mute);margin-left:auto}
+/* 사진 카드(식당·구경) */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.pcard.sel{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok)}
+.pick{border:0;background:none;padding:0;text-align:left;display:block;width:100%;flex:1}
+.pick span{display:block}
+.pick .pic{padding-top:72%}
+.pick .chk{display:none;position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:var(--ok);color:#fff;font-weight:800;align-items:center;justify-content:center;border:2.5px solid #fff}
+.pcard.sel .chk{display:flex}
+.pt{font-weight:800;font-size:15.5px;padding:9px 10px 0;line-height:1.25}
+.pd{font-size:12.5px;color:var(--mute);padding:2px 10px 0;line-height:1.35}
+.chips{padding:6px 10px 0;display:flex!important;flex-wrap:wrap;gap:4px}
+.chips i{font-style:normal;font-size:11.5px;font-weight:700;background:#fff1dc;color:#8a5200;border-radius:99px;padding:2px 7px}
+.see .chips i{background:#e6f0ff;color:#1c4fa8}
+.walk{font-size:12px;padding:6px 10px 0;color:var(--ink);font-weight:700}
+.walk.far{color:var(--hotel)}
+.pcard .tomap{margin:8px 10px 10px;align-self:flex-start}
+/* 둘째 날 */
+.n2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.n2 button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 6px;font-weight:800;font-size:15px}
+.n2 button[aria-pressed=true]{border-color:var(--ok);background:#effaf3}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;font:inherit;min-height:96px;background:#fff;resize:vertical}
+.foot{padding:18px 16px 8px;font-size:12px;color:var(--mute);line-height:1.6}
+.foot summary{font-weight:700;margin:8px 0 4px}
+.foot a{color:inherit}
+/* 아래 막대·보내기 */
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:900;backdrop-filter:blur(8px)}
+.bar .in{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.sum{flex:1;font-size:13px;font-weight:700;line-height:1.35;min-width:0}
+.sum small{display:block;color:var(--mute);font-weight:600;font-size:12px}
+#send{border:0;background:var(--hotel);color:#fff;font-weight:800;font-size:17px;border-radius:14px;padding:13px 22px;flex:none}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .box{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:560px;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet h3{font-size:18px;font-weight:800;margin-bottom:4px}
+#sheet p{font-size:13px;color:var(--mute);margin-bottom:10px}
+#out{min-height:150px;font-size:14px;background:#faf4ee}
+.acts{display:grid;gap:8px;margin-top:10px}
+.acts button{border:0;border-radius:14px;padding:14px;font-weight:800;font-size:16px}
+#share{background:#fee500;color:#191600}
+#copy{background:var(--ink);color:#fff}
+#close{background:#f1ebe5}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:700;z-index:1100;max-width:90%;text-align:center}
+#toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <p class="k">도쿄 디즈니 가족여행 · 두 가족 여섯 명</p>
+  <h1>첫날, 어디서 자고<br>뭘 먹을까요?</h1>
+  <p class="lead">사진을 눌러 고르고 맨 아래 <b>보내기</b>만 누르면 끝이에요.</p>
+  <ol class="how"><li><b>🏨</b>숙소<br>한 곳</li><li><b>🍽</b>저녁<br>여러 곳</li><li><b>🛍</b>구경·쇼핑<br>여러 곳</li><li><b>💬</b>카톡으로<br>보내기</li></ol>
+</header>
+
+<section>
+  <h2>첫날은 이렇게 흘러가요</h2>
+  <div class="flow"><div><b>✈</b><span>13:40</span><i>나리타 도착</i></div><div><b>🚌</b><span>14:55</span><i>공항버스 73분</i></div><div><b>🏨</b><span>16:10</span><i>도쿄역 → 숙소</i></div><div><b>🛍</b><span>17:00</span><i>구경·쇼핑</i></div><div><b>🍽</b><span>18:00</span><i>저녁</i></div><div><b>🌙</b><span>20:30</span><i>숙소로</i></div></div>
+</section>
+
+<section id="mapsec">
+  <h2>지도에서 한눈에</h2>
+  <p class="sub">표시를 누르면 사진이 나와요. 숙소를 고르면 걷는 길이 그려져요.</p>
+  <div class="filters" role="group" aria-label="지도에 보일 것">
+    <button type="button" data-f="all" aria-pressed="true">전체</button>
+    <button type="button" data-f="hotel" aria-pressed="false">🏨 숙소</button>
+    <button type="button" data-f="food" aria-pressed="false">🍽 식당</button>
+    <button type="button" data-f="see" aria-pressed="false">🛍 구경</button>
+  </div>
+  <div class="mapbox"><div id="map"></div><button type="button" id="zoomst" aria-pressed="false">🔍 도쿄역 주변 크게</button></div>
+  <div class="legend"><span><i class="dot" style="background:var(--hotel)"></i>숙소 A·B·C</span><span><i class="dot" style="background:var(--food)"></i>식당 1~6</span><span><i class="dot" style="background:var(--see)"></i>구경·쇼핑 가~사</span><span><i class="ln d"></i>버스→숙소</span><span><i class="ln"></i>숙소→도쿄역 가게</span><span><i class="ln" style="border-color:var(--see)"></i>숙소→디즈니 가는 전철</span></div>
+</section>
+
+<section id="q1">
+  <h2><span class="n">1</span>첫날 밤 숙소 <small>한 곳만</small></h2>
+  <p class="sub">여섯 명이 한 방(또는 문으로 이어진 방)에서 같이 자는 곳만 골랐어요. 값은 1박, 세금 포함이에요.</p>
+  <article class="hcard" id="card-A">
+  <div class="pic"><img src="img/hotel_a.jpg" alt="카락사 호텔 도쿄스테이션 객실" loading="lazy"><span class="mk hotel">A</span></div>
+  <div class="hb">
+    <h3>도쿄역 바로 옆</h3><p class="hn">카락사 호텔 도쿄스테이션</p>
+    <div class="facts">
+      <div><b>6<i>분</i></b><span>🚌 공항버스 내려서<br>걸어가요</span></div>
+      <div><b>5<i>분</i></b><span>🛍 캐릭터 가게<br>까지 걷기</span></div>
+      <div><b>29<i>분</i></b><span>🚃 다음 날 디즈니<br>걷기 13 + 전철 16</span></div>
+    </div>
+    <p class="pc"><span>👍 버스·가게·식당이 전부 코앞이에요</span><span>👎 알뜰 방은 여섯 명에 좁아요</span></p>
+    <div class="rooms"><button type="button" class="room" data-room="a1" aria-pressed="false"><span class="rt">알뜰 방</span><span class="rs">29㎡ · 침대 4개</span><span class="rp">가족당 약 <b>19.8만</b> 원</span><span class="rn">두 가족 합쳐 39.5만 원 · 아이는 엄마·아빠와 한 침대 · 남은 방 1개</span></button><button type="button" class="room" data-room="a2" aria-pressed="false"><span class="rt">넓은 방</span><span class="rs">44㎡ · 침대 6개</span><span class="rp">가족당 약 <b>27.8만</b> 원</span><span class="rn">두 가족 합쳐 55.6만 원 · 방 2개가 문으로 이어져요 · 남은 방 5개</span></button></div>
+    <div class="row"><button type="button" class="tomap" data-k="A">📍 지도에서 보기</button><a class="gmap" href="https://www.google.com/maps/search/?api=1&query=%E3%81%8B%E3%82%89%E3%81%8F%E3%81%95%E3%83%9B%E3%83%86%E3%83%AB%20TOKYO%20STATION" target="_blank" rel="noopener">구글 지도</a><span class="cx">무료 취소 이틀 전까지</span></div>
+  </div>
+</article>
+<article class="hcard" id="card-B">
+  <div class="pic"><img src="img/hotel_b.jpg" alt="미마루 도쿄 핫초보리 객실" loading="lazy"><span class="mk hotel">B</span></div>
+  <div class="hb">
+    <h3>주방 있는 아파트형</h3><p class="hn">미마루 도쿄 핫초보리</p>
+    <div class="facts">
+      <div class="far"><b>19<i>분</i></b><span>🚌 공항버스 내려서<br>택시가 편해요</span></div>
+      <div class="far"><b>16<i>분</i></b><span>🛍 캐릭터 가게<br>까지 걷기</span></div>
+      <div><b>20<i>분</i></b><span>🚃 다음 날 디즈니<br>걷기 6 + 전철 14</span></div>
+    </div>
+    <p class="pc"><span>👍 넓고 주방·전자레인지가 있어요. 다음 날 전철이 제일 편해요</span><span>👎 도쿄역 가게까지 걸어서 16분이에요</span></p>
+    <div class="rooms"><button type="button" class="room" data-room="b1" aria-pressed="false"><span class="rt">알뜰 방</span><span class="rs">38㎡ · 침대 4개</span><span class="rp">가족당 약 <b>16.9만</b> 원</span><span class="rn">두 가족 합쳐 33.8만 원 · 이층침대 포함 · 아이는 부모와 · 남은 방 5개</span></button><button type="button" class="room" data-room="b2" aria-pressed="false"><span class="rt">넓은 방</span><span class="rs">58㎡ · 침대 6개</span><span class="rp">가족당 약 <b>28.6만</b> 원</span><span class="rn">두 가족 합쳐 57.2만 원 · 이층침대 포함 · 한 사람 한 침대 · 남은 방 1개</span></button></div>
+    <div class="row"><button type="button" class="tomap" data-k="B">📍 지도에서 보기</button><a class="gmap" href="https://www.google.com/maps/search/?api=1&query=MIMARU%E6%9D%B1%E4%BA%AC%20%E5%85%AB%E4%B8%81%E5%A0%80" target="_blank" rel="noopener">구글 지도</a><span class="cx">무료 취소 8일 전까지</span></div>
+  </div>
+</article>
+<article class="hcard" id="card-C">
+  <div class="pic"><img src="img/hotel_c.jpg" alt="호텔 몬토레 긴자 객실" loading="lazy"><span class="mk hotel">C</span></div>
+  <div class="hb">
+    <h3>긴자 쇼핑 거리 한복판</h3><p class="hn">호텔 몬토레 긴자</p>
+    <div class="facts">
+      <div class="far"><b>21<i>분</i></b><span>🚌 공항버스 내려서<br>택시가 편해요</span></div>
+      <div class="far"><b>18<i>분</i></b><span>🛍 캐릭터 가게<br>까지 걷기</span></div>
+      <div><b>29<i>분</i></b><span>🚃 다음 날 디즈니<br>걷기 13 + 전철 16</span></div>
+    </div>
+    <p class="pc"><span>👍 방 2개·욕실 2개라 편해요. 긴자 쇼핑이 코앞이에요</span><span>👎 캐릭터 가게가 멀고, 무료 취소가 일찍 끝나요</span></p>
+    <div class="rooms one"><button type="button" class="room" data-room="c1" aria-pressed="false"><span class="rt">이어진 방 2개</span><span class="rs">40㎡ · 침대 4개 · 욕실 2개</span><span class="rp">가족당 약 <b>23.1만</b> 원</span><span class="rn">두 가족 합쳐 46.1만 원 · 가족마다 방 하나씩, 문으로 이어져요 · 남은 방 1개</span></button></div>
+    <div class="row"><button type="button" class="tomap" data-k="C">📍 지도에서 보기</button><a class="gmap" href="https://www.google.com/maps/search/?api=1&query=%E3%83%9B%E3%83%86%E3%83%AB%E3%83%A2%E3%83%B3%E3%83%88%E3%83%AC%E9%8A%80%E5%BA%A7" target="_blank" rel="noopener">구글 지도</a><span class="cx">무료 취소 3주 전까지</span></div>
+  </div>
+</article>
+</section>
+
+<section id="q2">
+  <h2><span class="n">2</span>첫날 저녁 식당 <small>여러 곳 가능</small></h2>
+  <p class="sub">아이와 같이 앉을 수 있고 예약되는 곳만 골랐어요. 저녁 6시쯤, 값은 어른 한 명 기준이에요. 🚶 옆 숫자는 숙소 A·B·C에서 걸어서 걸리는 시간이에요.</p>
+  <div class="grid food"><article class="pcard" id="card-hamburg">
+  <button type="button" class="pick" data-kind="food" data-id="hamburg" aria-pressed="false">
+    <span class="pic"><img src="img/food_hamburg.jpg" alt="함바그 웍스" loading="lazy"><span class="mk food">1</span><span class="chk">✔</span></span>
+    <span class="pt">함바그 웍스</span><span class="pd">함바그·양식 · 도쿄역 지하</span><span class="chips"><i>어린이 메뉴</i><i>어른 약 3만 원</i></span><span class="walk" data-k="hamburg"></span>
+  </button>
+  <button type="button" class="tomap" data-k="hamburg">📍 지도</button>
+</article>
+<article class="pcard" id="card-unafuji">
+  <button type="button" class="pick" data-kind="food" data-id="unafuji" aria-pressed="false">
+    <span class="pic"><img src="img/food_unafuji.jpg" alt="우나후지" loading="lazy"><span class="mk food">2</span><span class="chk">✔</span></span>
+    <span class="pt">우나후지</span><span class="pd">장어덮밥 · 미드타운 야에스 3층</span><span class="chips"><i>여섯 명 개인실</i><i>어른 약 4.5만 원</i></span><span class="walk" data-k="unafuji"></span>
+  </button>
+  <button type="button" class="tomap" data-k="unafuji">📍 지도</button>
+</article>
+<article class="pcard" id="card-masuzushi">
+  <button type="button" class="pick" data-kind="food" data-id="masuzushi" aria-pressed="false">
+    <span class="pic"><img src="img/food_masuzushi.jpg" alt="마스즈시" loading="lazy"><span class="mk food">3</span><span class="chk">✔</span></span>
+    <span class="pt">마스즈시</span><span class="pd">스시 · 야에스 본점</span><span class="chips"><i>여섯 명 테이블</i><i>어른 약 7.5만 원</i></span><span class="walk" data-k="masuzushi"></span>
+  </button>
+  <button type="button" class="tomap" data-k="masuzushi">📍 지도</button>
+</article>
+<article class="pcard" id="card-koiwai">
+  <button type="button" class="pick" data-kind="food" data-id="koiwai" aria-pressed="false">
+    <span class="pic"><img src="img/food_koiwai.jpg" alt="고이와이 농장" loading="lazy"><span class="mk food">4</span><span class="chk">✔</span></span>
+    <span class="pt">고이와이 농장</span><span class="pd">함바그·비프스튜 · 마루비루 5층</span><span class="chips"><i>소파 자리</i><i>어른 약 6만 원</i></span><span class="walk" data-k="koiwai"></span>
+  </button>
+  <button type="button" class="tomap" data-k="koiwai">📍 지도</button>
+</article>
+<article class="pcard" id="card-ittoya">
+  <button type="button" class="pick" data-kind="food" data-id="ittoya" aria-pressed="false">
+    <span class="pic"><img src="img/food_ittoya.jpg" alt="잇토야" loading="lazy"><span class="mk food">5</span><span class="chk">✔</span></span>
+    <span class="pt">잇토야</span><span class="pd">와규 야키니쿠 · 니혼바시</span><span class="chips"><i>개인실</i><i>어린이 메뉴</i><i>어른 약 7.5만 원</i></span><span class="walk" data-k="ittoya"></span>
+  </button>
+  <button type="button" class="tomap" data-k="ittoya">📍 지도</button>
+</article>
+<article class="pcard" id="card-koboreya">
+  <button type="button" class="pick" data-kind="food" data-id="koboreya" aria-pressed="false">
+    <span class="pic"><img src="img/food_koboreya.jpg" alt="코보레야" loading="lazy"><span class="mk food">6</span><span class="chk">✔</span></span>
+    <span class="pt">코보레야</span><span class="pd">몬자야키(철판) · 쓰키시마</span><span class="chips"><i>반개인실</i><i>어른 약 3.5만 원</i></span><span class="walk" data-k="koboreya"></span>
+  </button>
+  <button type="button" class="tomap" data-k="koboreya">📍 지도</button>
+</article></div>
+</section>
+
+<section id="q3">
+  <h2><span class="n">3</span>구경·쇼핑 <small>여러 곳 가능</small></h2>
+  <p class="sub">저녁 먹기 전후로 한두 곳만 갈 수 있어요. 가고 싶은 곳을 모두 눌러 주세요.</p>
+  <div class="grid see"><article class="pcard" id="card-char">
+  <button type="button" class="pick" data-kind="see" data-id="char" aria-pressed="false">
+    <span class="pic"><img src="img/see_char.jpg" alt="캐릭터 스트리트" loading="lazy"><span class="mk see">가</span><span class="chk">✔</span></span>
+    <span class="pt">캐릭터 스트리트</span><span class="pd">산리오·치이카와·리락쿠마·포켓몬 가게 골목</span><span class="chips"><i>도쿄역 지하</i><i>밤 8시 반까지</i></span><span class="walk" data-k="char"></span>
+  </button>
+  <button type="button" class="tomap" data-k="char">📍 지도</button>
+</article>
+<article class="pcard" id="card-okashi">
+  <button type="button" class="pick" data-kind="see" data-id="okashi" aria-pressed="false">
+    <span class="pic"><img src="img/see_okashi.jpg" alt="오카시랜드" loading="lazy"><span class="mk see">나</span><span class="chk">✔</span></span>
+    <span class="pt">오카시랜드</span><span class="pd">갓 구운 과자·감자칩을 바로 먹는 곳</span><span class="chips"><i>도쿄역 지하</i><i>밤 9시까지</i></span><span class="walk" data-k="okashi"></span>
+  </button>
+  <button type="button" class="tomap" data-k="okashi">📍 지도</button>
+</article>
+<article class="pcard" id="card-daimaru">
+  <button type="button" class="pick" data-kind="see" data-id="daimaru" aria-pressed="false">
+    <span class="pic"><img src="img/see_daimaru.jpg" alt="다이마루 식품관" loading="lazy"><span class="mk see">다</span><span class="chk">✔</span></span>
+    <span class="pt">다이마루 식품관</span><span class="pd">도시락·디저트 → 다음 날 아침거리</span><span class="chips"><i>도쿄역 붙은 백화점</i><i>밤 8시까지</i></span><span class="walk" data-k="daimaru"></span>
+  </button>
+  <button type="button" class="tomap" data-k="daimaru">📍 지도</button>
+</article>
+<article class="pcard" id="card-kitte">
+  <button type="button" class="pick" data-kind="see" data-id="kitte" aria-pressed="false">
+    <span class="pic"><img src="img/see_kitte.jpg" alt="KITTE 옥상정원" loading="lazy"><span class="mk see">라</span><span class="chk">✔</span></span>
+    <span class="pt">KITTE 옥상정원</span><span class="pd">도쿄역 야경이 한눈에 · 무료</span><span class="chips"><i>밤 11시까지</i><i>추워요</i></span><span class="walk" data-k="kitte"></span>
+  </button>
+  <button type="button" class="tomap" data-k="kitte">📍 지도</button>
+</article>
+<article class="pcard" id="card-sanrio">
+  <button type="button" class="pick" data-kind="see" data-id="sanrio" aria-pressed="false">
+    <span class="pic"><img src="img/see_sanrio.jpg" alt="산리오 니시긴자점" loading="lazy"><span class="mk see">마</span><span class="chk">✔</span></span>
+    <span class="pt">산리오 니시긴자점</span><span class="pd">헬로키티·쿠로미, 제일 큰 산리오 가게</span><span class="chips"><i>긴자</i><i>밤 8시까지</i></span><span class="walk" data-k="sanrio"></span>
+  </button>
+  <button type="button" class="tomap" data-k="sanrio">📍 지도</button>
+</article>
+<article class="pcard" id="card-uniqlo">
+  <button type="button" class="pick" data-kind="see" data-id="uniqlo" aria-pressed="false">
+    <span class="pic"><img src="img/see_uniqlo.jpg" alt="긴자 거리 쇼핑" loading="lazy"><span class="mk see">바</span><span class="chk">✔</span></span>
+    <span class="pt">긴자 거리 쇼핑</span><span class="pd">유니클로 12층 매장 · 돈키호테 24시간</span><span class="chips"><i>긴자</i><i>밤 9시까지</i></span><span class="walk" data-k="uniqlo"></span>
+  </button>
+  <button type="button" class="tomap" data-k="uniqlo">📍 지도</button>
+</article>
+<article class="pcard" id="card-hakuhin">
+  <button type="button" class="pick" data-kind="see" data-id="hakuhin" aria-pressed="false">
+    <span class="pic"><img src="img/see_hakuhin.jpg" alt="하쿠힌칸 토이파크" loading="lazy"><span class="mk see">사</span><span class="chk">✔</span></span>
+    <span class="pt">하쿠힌칸 토이파크</span><span class="pd">장난감만 4개 층</span><span class="chips"><i>긴자</i><i>밤 8시까지</i></span><span class="walk" data-k="hakuhin"></span>
+  </button>
+  <button type="button" class="tomap" data-k="hakuhin">📍 지도</button>
+</article></div>
+</section>
+
+<section id="q4">
+  <h2><span class="n">4</span>둘째 날 밤은 디즈니 옆</h2>
+  <p class="sub">디즈니에서 놀고 바로 들어가 자는 곳이에요. 이것도 여섯 명 한 방이에요.</p>
+  <article class="hcard">
+  <div class="pic"><img src="img/hotel_n2.jpg" alt="힐튼 도쿄베이 · 패밀리 바다 전망 방" loading="lazy"></div>
+  <div class="hb"><h3>디즈니 바로 옆 힐튼</h3><p class="hn">힐튼 도쿄베이 · 패밀리 바다 전망 방 · 40㎡ · 싱글 침대 3 + 이층침대</p>
+    <div class="rooms one"><div class="room" style="cursor:default"><span class="rp">가족당 약 <b>18.3만</b> 원</span><span class="rn">두 가족 합쳐 36.6만 원 · 디즈니 모노레일역 바로 옆 · 공항 가는 버스가 호텔 앞에서 출발 · 전날까지 무료 취소</span><span class="rn">⚠ 1~3월은 객실 일부가 공사 중이라, 예약 전에 호텔에 확인할게요.</span></div></div>
+    <div class="n2"><button type="button" data-v="yes" aria-pressed="false">👍 좋아요</button><button type="button" data-v="no" aria-pressed="false">🤔 다른 곳도 볼래요</button></div>
+    <div class="row"><a class="gmap" href="https://www.google.com/maps/search/?api=1&query=%E3%83%92%E3%83%AB%E3%83%88%E3%83%B3%E6%9D%B1%E4%BA%AC%E3%83%99%E3%82%A4" target="_blank" rel="noopener">구글 지도</a></div>
+  </div>
+</article>
+</section>
+
+<section id="q5">
+  <h2><span class="n">5</span>하고 싶은 말</h2>
+  <p class="sub">다른 숙소·식당 제안, 못 먹는 음식, 예산 등 아무 말이나 적어 주세요. 안 적어도 돼요.</p>
+  <textarea id="memo" placeholder="예) 방은 넓은 쪽이 좋아요. 장어는 아이가 못 먹어요."></textarea>
+</section>
+
+<div class="foot">
+  <p>값과 남은 방은 12월 10일 트립닷컴에서 본 값이에요(한 가족 계정에 보이는 값, 바뀔 수 있어요). 걷는 시간은 어른 걸음 기준이라 아이와 걸으면 1.5배쯤 걸려요(오픈스트리트맵 길 찾기 계산). 식당·가게 영업시간은 공식 사이트와 타베로그에서 확인했고, 예약할 때 한 번 더 확인해요.</p>
+  <details><summary>사진 출처</summary><p>맨 위 도쿄역 — Kestrel · CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:Tokyo_Station_Marunouchi_Building_P5228787.jpg" target="_blank" rel="noopener">원본</a></p><p>숙소 A 카락사 호텔 도쿄스테이션 — © karaksa hotels 공식 · official site · <a href="https://karaksahotels.com/tokyostation/" target="_blank" rel="noopener">원본</a></p><p>숙소 B 미마루 도쿄 핫초보리 — © MIMARU 공식 · official site · <a href="https://mimaruhotels.com/ja/hotel/hatchobori/" target="_blank" rel="noopener">원본</a></p><p>숙소 C 호텔 몬토레 긴자 — © Hotel Monterey Ginza(ホテルモントレ) 공식 · official site · <a href="https://www.hotelmonterey.co.jp/ginza/" target="_blank" rel="noopener">원본</a></p><p>식당 1 함바그 웍스 — © 食べログ 掲載(店舗提供)写真 · tabelog shop photo · <a href="https://tabelog.com/tokyo/A1302/A130201/13160795/" target="_blank" rel="noopener">원본</a></p><p>식당 2 우나후지 — © 炭焼 うな富士 공식 · official site · <a href="https://sumiyaki-unafuji.com/" target="_blank" rel="noopener">원본</a></p><p>식당 3 마스즈시 — © 升寿司 공식 · official site · <a href="https://masuzushi.tokyo/" target="_blank" rel="noopener">원본</a></p><p>식당 4 고이와이 농장 — © 小岩井ファームダイニング 공식 · official site · <a href="https://www.koiwaifarmdining.co.jp/" target="_blank" rel="noopener">원본</a></p><p>식당 5 잇토야 — © 食べログ 掲載(店舗提供)写真 · tabelog shop photo · <a href="https://tabelog.com/tokyo/A1302/A130201/13238432/" target="_blank" rel="noopener">원본</a></p><p>식당 6 코보레야 — © 食べログ 掲載(店舗提供)写真 · tabelog shop photo · <a href="https://tabelog.com/tokyo/A1302/A130201/13253131/" target="_blank" rel="noopener">원본</a></p><p>구경 가 캐릭터 스트리트 — Photograph by Mike Peel (www.mikepeel.net). · CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:At_Tokyo_2024_292.jpg" target="_blank" rel="noopener">원본</a></p><p>구경 나 오카시랜드 — mrpbps · CC BY 2.0 · <a href="https://commons.wikimedia.org/wiki/File:%E6%9D%B1%E4%BA%AC%E3%81%8A%E3%81%8B%E3%81%97%E3%83%A9%E3%83%B3%E3%83%89_(54054435725).jpg" target="_blank" rel="noopener">원본</a></p><p>구경 다 다이마루 식품관 — Wpcpey · CC BY 4.0 · <a href="https://commons.wikimedia.org/wiki/File:DAIMARU_TOKYO_Entrance_2019.jpg" target="_blank" rel="noopener">원본</a></p><p>구경 라 KITTE 옥상정원 — Dick Thomas Johnson · CC BY 2.0 · <a href="https://commons.wikimedia.org/wiki/File:KITTE_Garden,_Tokyo;_September_2022_(11).jpg" target="_blank" rel="noopener">원본</a></p><p>구경 마 산리오 니시긴자점 — © Sanrio 공식(매장 안내) · official site · <a href="https://stores.sanrio.co.jp/1703100" target="_blank" rel="noopener">원본</a></p><p>구경 바 긴자 거리 쇼핑 — Asanagi · CC0 · <a href="https://commons.wikimedia.org/wiki/File:Ginza_4-Chome_Crossing_2021-04-28.jpg" target="_blank" rel="noopener">원본</a></p><p>구경 사 하쿠힌칸 토이파크 — © 博品館TOY PARK 공식 · official site · <a href="https://www.hakuhinkan.co.jp/toypark/" target="_blank" rel="noopener">원본</a></p><p>둘째 날 힐튼 도쿄베이 · 패밀리 바다 전망 방 — © Hilton Tokyo Bay (공식 사이트 이미지) · 공식 홍보 이미지(저작권 보유, 개인용 가이드 참고 용도) · <a href="https://tokyobay.hiltonjapan.co.jp/rooms/family_happy_magic" target="_blank" rel="noopener">원본</a></p></details>
+</div>
+</div>
+
+<div class="bar"><div class="in"><div class="sum" id="sum"></div><button type="button" id="send">보내기</button></div></div>
+<div id="sheet" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="sh">
+    <h3 id="sh">이렇게 보낼게요</h3>
+    <p id="shp"></p>
+    <textarea id="out" readonly></textarea>
+    <div class="acts">
+      <button type="button" id="share">카톡으로 보내기</button>
+      <button type="button" id="copy">글 복사하기</button>
+      <button type="button" id="close">닫기</button>
+    </div>
+  </div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var D = {"pts":[{"k":"A","kind":"hotel","label":"A","name":"카락사 호텔 도쿄스테이션","lat":35.6820396,"lon":139.7709893,"img":"hotel_a.jpg","one":"도쿄역 걸어서 5분. 제일 가깝지만 방이 작아요.","g":"https://www.google.com/maps/search/?api=1&query=%E3%81%8B%E3%82%89%E3%81%8F%E3%81%95%E3%83%9B%E3%83%86%E3%83%AB%20TOKYO%20STATION"},{"k":"B","kind":"hotel","label":"B","name":"미마루 도쿄 핫초보리","lat":35.6775797,"lon":139.7780682,"img":"hotel_b.jpg","one":"주방 있는 넓은 방. 도쿄역에서는 조금 멀어요.","g":"https://www.google.com/maps/search/?api=1&query=MIMARU%E6%9D%B1%E4%BA%AC%20%E5%85%AB%E4%B8%81%E5%A0%80"},{"k":"C","kind":"hotel","label":"C","name":"호텔 몬토레 긴자","lat":35.6727481,"lon":139.7688693,"img":"hotel_c.jpg","one":"방 2개·욕실 2개. 긴자 쇼핑은 가깝고 도쿄역은 멀어요.","g":"https://www.google.com/maps/search/?api=1&query=%E3%83%9B%E3%83%86%E3%83%AB%E3%83%A2%E3%83%B3%E3%83%88%E3%83%AC%E9%8A%80%E5%BA%A7"},{"k":"hamburg","kind":"food","label":"1","name":"함바그 웍스","lat":35.67987883791185,"lon":139.76752338320827,"img":"food_hamburg.jpg","one":"함바그·양식. 어린이 메뉴(980엔)가 있어요.","g":"https://www.google.com/maps/search/?api=1&query=HAMBURG%20WORKS%20%E3%82%B0%E3%83%A9%E3%83%B3%E3%82%B9%E3%82%BF%E5%85%AB%E9%87%8D%E6%B4%B2%E5%BA%97"},{"k":"unafuji","kind":"food","label":"2","name":"우나후지","lat":35.6791551,"lon":139.769176,"img":"food_unafuji.jpg","one":"장어덮밥. 여섯 명 개인실(2,000엔)이 있어요.","g":"https://www.google.com/maps/search/?api=1&query=%E7%82%AD%E7%84%BC%20%E3%81%86%E3%81%AA%E5%AF%8C%E5%A3%AB%20%E6%9D%B1%E4%BA%AC%E3%83%9F%E3%83%83%E3%83%89%E3%82%BF%E3%82%A6%E3%83%B3%E5%85%AB%E9%87%8D%E6%B4%B2%E5%BA%97"},{"k":"masuzushi","kind":"food","label":"3","name":"마스즈시","lat":35.681039058717325,"lon":139.77013991437988,"img":"food_masuzushi.jpg","one":"스시. 여섯 명 테이블석이 있어요.","g":"https://www.google.com/maps/search/?api=1&query=%E5%8D%87%E5%AF%BF%E5%8F%B8%20%E5%85%AB%E9%87%8D%E6%B4%B2%E6%9C%AC%E5%BA%97"},{"k":"koiwai","kind":"food","label":"4","name":"고이와이 농장","lat":35.6810843387154,"lon":139.76417675438452,"img":"food_koiwai.jpg","one":"목장 직영 양식. 아이는 소파 자리에 앉아요.","g":"https://www.google.com/maps/search/?api=1&query=%E5%B0%8F%E5%B2%A9%E4%BA%95%E8%BE%B2%E5%A0%B4TOKYO%20%E4%B8%B8%E3%83%93%E3%83%AB"},{"k":"ittoya","kind":"food","label":"5","name":"잇토야","lat":35.687917437908354,"lon":139.77254588328591,"img":"food_ittoya.jpg","one":"와규 야키니쿠. 개인실과 어린이 메뉴가 있어요.","g":"https://www.google.com/maps/search/?api=1&query=%E6%9D%B1%E4%BA%AC%E7%84%BC%E8%82%89%20%E4%B8%80%E9%A0%AD%E3%82%84%20%E3%82%B3%E3%83%AC%E3%83%89%E5%AE%A4%E7%94%BA%E3%83%86%E3%83%A9%E3%82%B9%E5%BA%97"},{"k":"koboreya","kind":"food","label":"6","name":"코보레야","lat":35.66295205873225,"lon":139.7809575341896,"img":"food_koboreya.jpg","one":"철판에 구워 먹는 몬자야키. 도쿄역에서 지하철로 15분.","g":"https://www.google.com/maps/search/?api=1&query=%E5%80%8B%E5%AE%A4%E3%82%82%E3%82%93%E3%81%98%E3%82%83%20%E3%81%93%E3%81%BC%E3%82%8C%E3%82%84%20%E5%9B%B2"},{"k":"char","kind":"see","label":"가","name":"캐릭터 스트리트","lat":35.6819196,"lon":139.7685658,"img":"see_char.jpg","one":"캐릭터 가게 30여 곳이 모인 지하 골목.","g":"https://www.google.com/maps/search/?api=1&query=%E6%9D%B1%E4%BA%AC%E3%82%AD%E3%83%A3%E3%83%A9%E3%82%AF%E3%82%BF%E3%83%BC%E3%82%B9%E3%83%88%E3%83%AA%E3%83%BC%E3%83%88"},{"k":"okashi","kind":"see","label":"나","name":"오카시랜드","lat":35.6808865,"lon":139.7681654,"img":"see_okashi.jpg","one":"과자 회사 직영점. 갓 만든 과자를 팔아요.","g":"https://www.google.com/maps/search/?api=1&query=%E6%9D%B1%E4%BA%AC%E3%81%8A%E3%81%8B%E3%81%97%E3%83%A9%E3%83%B3%E3%83%89"},{"k":"daimaru","kind":"see","label":"다","name":"다이마루 식품관","lat":35.6812599,"lon":139.7688241,"img":"see_daimaru.jpg","one":"백화점 지하 식품관. 다음 날 아침거리를 사요.","g":"https://www.google.com/maps/search/?api=1&query=%E5%A4%A7%E4%B8%B8%E6%9D%B1%E4%BA%AC%E5%BA%97"},{"k":"kitte","kind":"see","label":"라","name":"KITTE 옥상정원","lat":35.6798593,"lon":139.7647819,"img":"see_kitte.jpg","one":"6층 옥상에서 도쿄역 야경을 봐요. 무료.","g":"https://www.google.com/maps/search/?api=1&query=KITTE%E3%82%AC%E3%83%BC%E3%83%87%E3%83%B3"},{"k":"sanrio","kind":"see","label":"마","name":"산리오 니시긴자점","lat":35.6734817,"lon":139.7639284,"img":"see_sanrio.jpg","one":"산리오가 '세계에서 가장 큰 매장'이라고 소개하는 곳.","g":"https://www.google.com/maps/search/?api=1&query=Sanrio%20NISHIGINZA"},{"k":"uniqlo","kind":"see","label":"바","name":"긴자 거리 쇼핑","lat":35.6702279,"lon":139.7634384,"img":"see_uniqlo.jpg","one":"유니클로 12층 매장, 걸어서 6분 거리에 24시간 돈키호테.","g":"https://www.google.com/maps/search/?api=1&query=%E3%83%A6%E3%83%8B%E3%82%AF%E3%83%AD%20%E9%8A%80%E5%BA%A7%E5%BA%97"},{"k":"hakuhin","kind":"see","label":"사","name":"하쿠힌칸 토이파크","lat":35.6677523,"lon":139.761142,"img":"see_hakuhin.jpg","one":"장난감 백화점. 4층에 미니카 경주장이 있어요.","g":"https://www.google.com/maps/search/?api=1&query=%E5%8D%9A%E5%93%81%E9%A4%A8TOY%20PARK%20%E9%8A%80%E5%BA%A7%E6%9C%AC%E5%BA%97"},{"k":"bus","kind":"etc","label":"🚌","name":"공항버스 내리는 곳","lat":35.68379,"lon":139.7689147,"img":"","one":"나리타 공항버스가 도쿄역 니혼바시 출구에 서요.","g":"https://www.google.com/maps/search/?api=1&query=35.68379%2C139.7689147"},{"k":"keiyo","kind":"etc","label":"🚃","name":"디즈니 가는 전철(도쿄역 게이요선)","lat":35.6776775,"lon":139.7651006,"img":"","one":"여기서 마이하마(디즈니)까지 16분, 갈아타지 않아요.","g":"https://www.google.com/maps/search/?api=1&query=35.6776775%2C139.7651006"},{"k":"hatcho","kind":"etc","label":"🚃","name":"디즈니 가는 전철(핫초보리역)","lat":35.6746238,"lon":139.7776565,"img":"","one":"여기서 마이하마(디즈니)까지 14분, 갈아타지 않아요.","g":"https://www.google.com/maps/search/?api=1&query=%E5%85%AB%E4%B8%81%E5%A0%80%E9%A7%85%20%E4%BA%AC%E8%91%89%E7%B7%9A"}],"names":{"hamburg":"함바그 웍스","unafuji":"우나후지","masuzushi":"마스즈시","koiwai":"고이와이 농장","ittoya":"잇토야","koboreya":"코보레야","char":"캐릭터 스트리트","okashi":"오카시랜드","daimaru":"다이마루 식품관","kitte":"KITTE 옥상정원","sanrio":"산리오 니시긴자점","uniqlo":"긴자 거리 쇼핑","hakuhin":"하쿠힌칸 토이파크"},"rooms":{"a1":"A 도쿄역 옆 카락사 · 알뜰 방(29㎡, 침대 4)","a2":"A 도쿄역 옆 카락사 · 넓은 방(44㎡, 침대 6)","b1":"B 미마루 핫초보리 · 알뜰 방(38㎡, 침대 4)","b2":"B 미마루 핫초보리 · 넓은 방(58㎡, 침대 6)","c1":"C 몬토레 긴자 · 이어진 방 2개(40㎡, 침대 4)"},"walk":{"A":{"hamburg":8,"unafuji":9,"masuzushi":4,"koiwai":11,"ittoya":12,"koboreya":43,"char":5,"okashi":7,"daimaru":4,"kitte":11,"sanrio":18,"uniqlo":23,"hakuhin":28},"B":{"hamburg":17,"unafuji":16,"masuzushi":13,"koiwai":20,"ittoya":23,"koboreya":30,"char":16,"okashi":16,"daimaru":14,"kitte":20,"sanrio":25,"uniqlo":27,"hakuhin":31},"C":{"hamburg":17,"unafuji":16,"masuzushi":16,"koiwai":18,"ittoya":28,"koboreya":29,"char":18,"okashi":18,"daimaru":16,"kitte":17,"sanrio":9,"uniqlo":11,"hakuhin":15}},"routes":{"A_in":[[35.6838,139.76887],[35.68384,139.76889],[35.68386,139.76889],[35.68391,139.76891],[35.68381,139.76935],[35.6838,139.7694],[35.68378,139.7695],[35.68377,139.76954],[35.68375,139.76961],[35.68374,139.76963],[35.68369,139.76986],[35.68364,139.77012],[35.68362,139.77021],[35.68356,139.77047],[35.68353,139.77063],[35.68349,139.77067],[35.68346,139.77068],[35.68343,139.77079],[35.68338,139.77095],[35.68335,139.77106],[35.68289,139.77084],[35.68243,139.77061],[35.68238,139.77058],[35.68237,139.77057],[35.68216,139.77106]],"B_in":[[35.6838,139.76887],[35.68384,139.76889],[35.68386,139.76889],[35.68391,139.76891],[35.68381,139.76935],[35.6838,139.7694],[35.68378,139.7695],[35.68377,139.76954],[35.68375,139.76961],[35.68374,139.76963],[35.68369,139.76986],[35.68364,139.77012],[35.68362,139.77021],[35.68356,139.77047],[35.68353,139.77063],[35.68349,139.77067],[35.68346,139.77068],[35.68343,139.77079],[35.68338,139.77095],[35.68335,139.77106],[35.68289,139.77084],[35.68243,139.77061],[35.68241,139.77062],[35.68228,139.77096],[35.68197,139.77169],[35.68198,139.7717],[35.68198,139.77171],[35.68198,139.77171],[35.68196,139.77175],[35.68195,139.77179],[35.68193,139.7718],[35.68193,139.7718],[35.68186,139.77197],[35.68183,139.77204],[35.68172,139.77231],[35.68164,139.77249],[35.68148,139.7729],[35.68144,139.77288],[35.68141,139.77295],[35.68138,139.77302],[35.68135,139.7731],[35.6813,139.77321],[35.6809,139.77419],[35.68085,139.77432],[35.68081,139.7743],[35.68079,139.77434],[35.68077,139.77438],[35.68068,139.77462],[35.68059,139.77481],[35.68037,139.77468],[35.68032,139.77469],[35.68026,139.77465],[35.68021,139.77462],[35.68007,139.77496],[35.67998,139.77491],[35.6799,139.77486],[35.67987,139.77486],[35.67987,139.77485],[35.67967,139.77532],[35.67964,139.77538],[35.67962,139.77543],[35.67957,139.77555],[35.67954,139.77561],[35.67941,139.77595],[35.67938,139.77604],[35.67936,139.7761],[35.67934,139.77614],[35.67928,139.77612],[35.67924,139.77609],[35.67908,139.77649],[35.6789,139.77695],[35.67884,139.77696],[35.67882,139.77702],[35.67879,139.77709],[35.67882,139.77717],[35.67862,139.77767],[35.67846,139.77805],[35.6784,139.7782],[35.67838,139.77821],[35.67836,139.77825],[35.67835,139.77829],[35.67819,139.77819],[35.67801,139.77807],[35.67779,139.77793],[35.67755,139.77778],[35.67746,139.77799]],"C_in":[[35.6838,139.76887],[35.68378,139.76886],[35.68349,139.76875],[35.6834,139.76872],[35.6833,139.7691],[35.68326,139.76909],[35.68324,139.76908],[35.6832,139.76906],[35.68303,139.769],[35.68285,139.76893],[35.68282,139.76893],[35.68273,139.7689],[35.68261,139.76885],[35.68244,139.76878],[35.68208,139.76864],[35.68158,139.76846],[35.68118,139.76831],[35.68104,139.76826],[35.68082,139.76818],[35.68068,139.76812],[35.68052,139.76806],[35.68026,139.76797],[35.68019,139.76794],[35.68002,139.76789],[35.67996,139.76786],[35.67986,139.76792],[35.6797,139.76785],[35.67965,139.76803],[35.67902,139.76775],[35.67899,139.76773],[35.67885,139.76783],[35.67868,139.76773],[35.67826,139.76749],[35.67815,139.76743],[35.67814,139.76742],[35.67813,139.76741],[35.67761,139.76707],[35.67746,139.76698],[35.67742,139.76684],[35.67742,139.76681],[35.67735,139.76678],[35.67722,139.76674],[35.6771,139.7667],[35.67707,139.76672],[35.67703,139.7667],[35.67674,139.76651],[35.67667,139.7665],[35.67661,139.76649],[35.67658,139.76648],[35.67628,139.76628],[35.67592,139.76603],[35.67573,139.7659],[35.67533,139.76561],[35.67531,139.76565],[35.6753,139.7657],[35.67526,139.76583],[35.67525,139.76588],[35.67524,139.76592],[35.67523,139.76592],[35.67521,139.76592],[35.6752,139.76592],[35.67519,139.76593],[35.67497,139.76625],[35.67494,139.76629],[35.67492,139.76633],[35.6748,139.76649],[35.67473,139.7666],[35.67472,139.76661],[35.67472,139.76663],[35.67472,139.76664],[35.67471,139.76666],[35.67468,139.76669],[35.67467,139.76672],[35.67466,139.76673],[35.67465,139.76672],[35.67464,139.76673],[35.67462,139.76674],[35.67443,139.76702],[35.67442,139.76704],[35.6744,139.76706],[35.67438,139.76709],[35.67437,139.7671],[35.67419,139.76737],[35.67418,139.76738],[35.67417,139.76739],[35.67414,139.76743],[35.67414,139.76745],[35.67396,139.7677],[35.67395,139.76774],[35.67396,139.76775],[35.67392,139.76779],[35.6739,139.76782],[35.67386,139.76788],[35.67385,139.7679],[35.67384,139.76792],[35.67382,139.76791],[35.6738,139.76792],[35.67379,139.76792],[35.6736,139.76821],[35.67357,139.76825],[35.67354,139.76829],[35.67337,139.76854],[35.67334,139.76853],[35.67332,139.76852],[35.67329,139.76856],[35.67325,139.76863],[35.67322,139.7686],[35.67321,139.76859],[35.67314,139.76869],[35.6731,139.76874],[35.67309,139.76876],[35.67308,139.76878],[35.67306,139.7688],[35.67306,139.76881],[35.67288,139.76908],[35.67287,139.76908],[35.67271,139.76895]],"A_st":[[35.68216,139.77106],[35.68237,139.77057],[35.68208,139.77039],[35.68185,139.77024],[35.6818,139.77023],[35.68178,139.77021],[35.68174,139.77019],[35.68173,139.77002],[35.6817,139.76977],[35.68168,139.76968],[35.68158,139.76959],[35.68135,139.76938],[35.68151,139.76873],[35.68158,139.76846],[35.68192,139.76858]],"B_st":[[35.67746,139.77799],[35.67755,139.77778],[35.6773,139.77761],[35.67731,139.77758],[35.67733,139.77753],[35.67713,139.77741],[35.67711,139.77733],[35.67737,139.7767],[35.67751,139.77634],[35.67753,139.7763],[35.67756,139.77622],[35.67758,139.77616],[35.6776,139.77611],[35.67776,139.77572],[35.67794,139.7753],[35.67796,139.77524],[35.67799,139.77517],[35.67822,139.7746],[35.67824,139.77455],[35.67826,139.77453],[35.67829,139.77446],[35.67844,139.77408],[35.67858,139.77406],[35.67861,139.77397],[35.67869,139.77377],[35.67874,139.77367],[35.67871,139.77353],[35.67885,139.77322],[35.67887,139.77316],[35.67889,139.7731],[35.67927,139.7722],[35.67936,139.77199],[35.67941,139.77193],[35.67947,139.77193],[35.67948,139.77189],[35.6795,139.77185],[35.67953,139.77176],[35.67954,139.77173],[35.67955,139.77171],[35.67953,139.77165],[35.67953,139.77159],[35.67994,139.7706],[35.67998,139.77051],[35.68001,139.77043],[35.68036,139.76962],[35.68039,139.76954],[35.68045,139.76952],[35.68045,139.76947],[35.68046,139.76944],[35.68047,139.76941],[35.68048,139.76937],[35.68052,139.76928],[35.68054,139.76922],[35.6806,139.76908],[35.68063,139.76902],[35.68063,139.76897],[35.68067,139.76887],[35.6807,139.76879],[35.6807,139.76879],[35.68072,139.76872],[35.68075,139.76866],[35.68077,139.76858],[35.68097,139.76852],[35.68104,139.76826],[35.68118,139.76831],[35.68158,139.76846],[35.68192,139.76858]],"C_st":[[35.67271,139.76895],[35.67287,139.76908],[35.67288,139.76908],[35.67306,139.76881],[35.67306,139.7688],[35.67308,139.76878],[35.67309,139.76876],[35.6731,139.76874],[35.67314,139.76869],[35.67321,139.76859],[35.67322,139.7686],[35.67325,139.76863],[35.67329,139.76856],[35.67332,139.76852],[35.67334,139.76853],[35.67337,139.76854],[35.67354,139.76829],[35.67357,139.76825],[35.6736,139.76821],[35.67379,139.76792],[35.6738,139.76792],[35.67382,139.76791],[35.67384,139.76792],[35.67385,139.7679],[35.67386,139.76788],[35.6739,139.76782],[35.67392,139.76779],[35.67396,139.76775],[35.67395,139.76774],[35.67396,139.7677],[35.67414,139.76745],[35.67414,139.76743],[35.67417,139.76739],[35.67418,139.76738],[35.67419,139.76737],[35.67437,139.7671],[35.67438,139.76709],[35.6744,139.76706],[35.67442,139.76704],[35.67443,139.76702],[35.67462,139.76674],[35.67464,139.76673],[35.67465,139.76672],[35.67466,139.76673],[35.67467,139.76672],[35.67468,139.76669],[35.67471,139.76666],[35.67472,139.76664],[35.67472,139.76663],[35.67472,139.76661],[35.67473,139.7666],[35.6748,139.76649],[35.67492,139.76633],[35.67494,139.76629],[35.67497,139.76625],[35.67519,139.76593],[35.6752,139.76592],[35.67521,139.76592],[35.67523,139.76592],[35.67524,139.76592],[35.67525,139.76588],[35.67526,139.76583],[35.6753,139.7657],[35.67531,139.76565],[35.67533,139.76561],[35.67573,139.7659],[35.67592,139.76603],[35.67628,139.76628],[35.67658,139.76648],[35.67661,139.76649],[35.67667,139.7665],[35.67674,139.76651],[35.67703,139.7667],[35.67707,139.76672],[35.6771,139.7667],[35.67722,139.76674],[35.67735,139.76678],[35.67742,139.76681],[35.67742,139.76684],[35.67746,139.76698],[35.67761,139.76707],[35.67813,139.76741],[35.67814,139.76742],[35.67815,139.76743],[35.67826,139.76749],[35.67868,139.76773],[35.67885,139.76783],[35.67899,139.76773],[35.67902,139.76775],[35.67965,139.76803],[35.6797,139.76785],[35.67986,139.76792],[35.67996,139.76786],[35.68002,139.76789],[35.68019,139.76794],[35.68026,139.76797],[35.68052,139.76806],[35.68068,139.76812],[35.68082,139.76818],[35.68104,139.76826],[35.68118,139.76831],[35.68158,139.76846],[35.68192,139.76858]],"A_tr":[[35.68216,139.77106],[35.68237,139.77057],[35.68208,139.77039],[35.68185,139.77024],[35.6818,139.77023],[35.68178,139.77021],[35.68174,139.77019],[35.68173,139.77002],[35.6817,139.76977],[35.68168,139.76968],[35.68158,139.76959],[35.68135,139.76938],[35.68124,139.76922],[35.68105,139.7688],[35.68097,139.76852],[35.68104,139.76826],[35.68082,139.76818],[35.68068,139.76812],[35.68052,139.76806],[35.68055,139.76795],[35.68061,139.76765],[35.68019,139.76749],[35.6802,139.76747],[35.68023,139.76736],[35.68025,139.76728],[35.68026,139.76723],[35.68023,139.76722],[35.68013,139.76722],[35.67945,139.76689],[35.67942,139.76687],[35.6794,139.76688],[35.67925,139.76681],[35.67924,139.76679],[35.67924,139.76678],[35.6785,139.76642],[35.67812,139.76609],[35.67773,139.76587],[35.67761,139.7658],[35.67754,139.76576],[35.67753,139.76574],[35.67758,139.76551],[35.6776,139.76549],[35.67766,139.76519],[35.67768,139.7651]],"C_tr":[[35.67271,139.76895],[35.67287,139.76908],[35.67288,139.76908],[35.67306,139.76881],[35.67306,139.7688],[35.67308,139.76878],[35.67309,139.76876],[35.6731,139.76874],[35.67314,139.76869],[35.67321,139.76859],[35.67322,139.7686],[35.67325,139.76863],[35.67329,139.76856],[35.67332,139.76852],[35.67334,139.76853],[35.67337,139.76854],[35.67354,139.76829],[35.67357,139.76825],[35.6736,139.76821],[35.67379,139.76792],[35.6738,139.76792],[35.67382,139.76791],[35.67384,139.76792],[35.67385,139.7679],[35.67386,139.76788],[35.6739,139.76782],[35.67392,139.76779],[35.67396,139.76775],[35.67395,139.76774],[35.67396,139.7677],[35.67414,139.76745],[35.67414,139.76743],[35.67417,139.76739],[35.67418,139.76738],[35.67419,139.76737],[35.67437,139.7671],[35.67438,139.76709],[35.6744,139.76706],[35.67442,139.76704],[35.67443,139.76702],[35.67462,139.76674],[35.67464,139.76673],[35.67465,139.76672],[35.67466,139.76673],[35.67467,139.76672],[35.67468,139.76669],[35.67471,139.76666],[35.67472,139.76664],[35.67472,139.76663],[35.67472,139.76661],[35.67473,139.7666],[35.6748,139.76649],[35.67492,139.76633],[35.67494,139.76629],[35.67497,139.76625],[35.67519,139.76593],[35.6752,139.76592],[35.67521,139.76592],[35.67523,139.76592],[35.67524,139.76592],[35.67525,139.76588],[35.67526,139.76583],[35.6753,139.7657],[35.67531,139.76565],[35.67533,139.76561],[35.67573,139.7659],[35.67592,139.76603],[35.67628,139.76628],[35.67658,139.76648],[35.67661,139.76649],[35.67667,139.7665],[35.67674,139.76651],[35.67703,139.7667],[35.67707,139.76672],[35.6771,139.7667],[35.67715,139.76661],[35.67728,139.76597],[35.67729,139.76593],[35.6773,139.76589],[35.67733,139.76575],[35.67737,139.76561],[35.67732,139.76559],[35.67732,139.76563],[35.6773,139.7657],[35.67732,139.76571],[35.67733,139.76565],[35.67735,139.76558],[35.67738,139.7656],[35.6774,139.76552],[35.67738,139.76551],[35.67736,139.76558],[35.67736,139.7656],[35.67742,139.76562],[35.67741,139.76566],[35.67743,139.76566],[35.67752,139.76574],[35.67754,139.76576],[35.67753,139.76574],[35.67758,139.76551],[35.6776,139.76549],[35.67766,139.76519],[35.67768,139.7651]],"B_tr":[[35.67746,139.77799],[35.67731,139.77834],[35.67705,139.77817],[35.67689,139.77807],[35.67686,139.77815],[35.67681,139.77827],[35.67677,139.77835],[35.67669,139.77836],[35.6766,139.77831],[35.67652,139.77827],[35.67643,139.7786],[35.6764,139.77862],[35.67637,139.77863],[35.67611,139.77849],[35.67577,139.77829],[35.67576,139.77833],[35.6755,139.77818],[35.67529,139.77806],[35.67525,139.77803],[35.67522,139.77801],[35.67488,139.7778],[35.67471,139.77771],[35.67468,139.7777],[35.67464,139.77774],[35.67464,139.77766]]}};
+var KEY = 'tokyo-day1-vote';
+var S = {room: null, food: [], see: [], n2: null, memo: ''};
+try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (var k in S) if (o[k] !== undefined) S[k] = o[k]; } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function $(q, el) { return (el || document).querySelector(q); }
+function $$(q, el) { return Array.prototype.slice.call((el || document).querySelectorAll(q)); }
+function hotelOf() { return S.room ? S.room.charAt(0).toUpperCase() : null; }
+
+function compose() {
+  var L = ['🗳 도쿄 첫날 투표'];
+  L.push('① 숙소: ' + (S.room ? D.rooms[S.room] : '아직 못 골랐어요'));
+  L.push('② 저녁: ' + (S.food.length ? S.food.map(function (k) { return D.names[k]; }).join(', ') : '아직 못 골랐어요'));
+  L.push('③ 구경·쇼핑: ' + (S.see.length ? S.see.map(function (k) { return D.names[k]; }).join(', ') : '아직 못 골랐어요'));
+  if (S.n2) L.push('④ 둘째 날 힐튼: ' + (S.n2 === 'yes' ? '좋아요' : '다른 곳도 보고 싶어요'));
+  if (S.memo.trim()) L.push('💬 ' + S.memo.trim());
+  return L.join('\n');
+}
+
+function walkText(k) {
+  var h = hotelOf();
+  if (h) { var m = D.walk[h][k]; return {far: m >= 25, t: m >= 25 ? '🚕 고른 숙소에서 걸어서 ' + m + '분 → 택시·지하철' : '🚶 고른 숙소에서 걸어서 ' + m + '분'}; }
+  return {far: false, t: '🚶 A ' + D.walk.A[k] + '분 · B ' + D.walk.B[k] + '분 · C ' + D.walk.C[k] + '분'};
+}
+
+var map, routeLayer, filter = 'all';
+function icon(p) { return L.divIcon({className: '', html: '<div class="mk ' + p.kind + '">' + p.label + '</div>', iconSize: p.kind === 'hotel' ? [38, 38] : [30, 30], iconAnchor: p.kind === 'hotel' ? [19, 19] : [15, 15], popupAnchor: [0, -16]}); }
+function isSel(p) { return p.kind === 'hotel' ? hotelOf() === p.k : (S[p.kind] || []).indexOf(p.k) >= 0; }
+function popup(p) {
+  var el = document.createElement('div'); el.className = 'pop';
+  el.innerHTML = (p.img ? '<img src="img/' + p.img + '" alt="">' : '') + '<b></b><p></p><div class="pb"></div>';
+  $('b', el).textContent = (p.kind === 'etc' ? '' : p.label + ' · ') + p.name; $('p', el).textContent = p.one;
+  var pb = $('.pb', el);
+  if (p.kind !== 'etc') {
+    var b = document.createElement('button'); b.type = 'button';
+    if (p.kind === 'hotel') { b.textContent = '방 고르러 가기'; b.onclick = function () { map.closePopup(); $('#card-' + p.k).scrollIntoView({behavior: 'smooth', block: 'start'}); }; }
+    else { var set = function () { var on = isSel(p); b.textContent = on ? '✔ 골랐어요' : '고르기'; b.className = on ? 'on' : ''; }; set(); b.onclick = function () { toggle(p.kind, p.k); set(); }; }
+    pb.appendChild(b);
+  }
+  var a = document.createElement('a'); a.href = p.g; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '구글 지도'; pb.appendChild(a);
+  return el;
+}
+function initMap() {
+  if (!window.L) { $('#map').innerHTML = '<p class="nomap">지도를 불러오지 못했어요.<br>아래 사진 카드에서 골라 주세요.</p>'; return; }
+  map = L.map('map', {scrollWheelZoom: false});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  routeLayer = L.layerGroup().addTo(map);
+  D.pts.forEach(function (p) { p.m = L.marker([p.lat, p.lon], {icon: icon(p), zIndexOffset: p.kind === 'hotel' ? 1000 : (p.kind === 'etc' ? -100 : 0), title: p.name, alt: p.name}); p.m.bindPopup(function () { return popup(p); }, {maxWidth: 230, minWidth: 200}); });
+  applyFilter(); fit();
+}
+function shown(p) { return filter === 'all' || p.kind === filter || p.kind === 'etc' || (filter !== 'hotel' && p.kind === 'hotel'); }
+function applyFilter() { if (!map) return; D.pts.forEach(function (p) { if (shown(p)) p.m.addTo(map); else map.removeLayer(p.m); }); mark(); }
+function fit() { if (!map) return; var ps = D.pts.filter(function (p) { return shown(p) && !p.out; }).map(function (p) { return [p.lat, p.lon]; }); map.fitBounds(ps, {padding: [28, 28]}); }
+function mark() { if (!map) return; D.pts.forEach(function (p) { var el = p.m.getElement && p.m.getElement(); if (el) el.classList.toggle('on', isSel(p)); }); }
+function drawRoutes() {
+  if (!map) return; routeLayer.clearLayers(); var h = hotelOf(); if (!h) return;
+  var a = D.routes[h + '_in'], b = D.routes[h + '_st'];
+  L.polyline(a, {color: '#555', weight: 5, dashArray: '2 9', lineCap: 'round'}).addTo(routeLayer);
+  L.polyline(b, {color: '#e5484d', weight: 5, opacity: .9}).addTo(routeLayer);
+  if (D.routes[h + '_tr']) L.polyline(D.routes[h + '_tr'], {color: '#2f7df6', weight: 5, opacity: .9}).addTo(routeLayer);
+}
+function toMap(k) {
+  var p = D.pts.filter(function (x) { return x.k === k; })[0]; if (!p) return;
+  $('#mapsec').scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (!map) return;
+  if (!shown(p)) { filter = 'all'; $$('.filters button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.f === 'all'); }); applyFilter(); }
+  setTimeout(function () { map.invalidateSize(); map.setView([p.lat, p.lon], 16); p.m.openPopup(); }, 350);
+}
+
+function toggle(kind, k) { var a = S[kind], i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); update(); }
+function update() {
+  save();
+  var h = hotelOf();
+  $$('.room').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.room === S.room); });
+  $$('.hcard').forEach(function (c) { c.classList.toggle('sel', c.id === 'card-' + h); });
+  $$('.pick').forEach(function (b) { var on = S[b.dataset.kind].indexOf(b.dataset.id) >= 0; b.setAttribute('aria-pressed', on); b.parentNode.classList.toggle('sel', on); });
+  $$('.n2 button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === S.n2); });
+  $$('.walk').forEach(function (w) { var t = walkText(w.dataset.k); w.textContent = t.t; w.classList.toggle('far', t.far); });
+  $('#sum').innerHTML = '🏨 ' + (h ? h + ' 골랐어요' : '숙소를 골라 주세요') + '<small>🍽 저녁 ' + S.food.length + '곳 · 🛍 구경 ' + S.see.length + '곳</small>';
+  mark(); drawRoutes();
+}
+function toast(t) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 3200); }
+function copyText(t) {
+  var done = function () { toast('복사했어요. 카톡방에 붙여 넣어 주세요.'); };
+  var old = function () { var o = $('#out'); o.focus(); o.select(); o.setSelectionRange(0, 99999); try { if (document.execCommand('copy')) return done(); } catch (e) {} toast('글을 길게 눌러 복사해 주세요.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, old); else old();
+}
+
+document.addEventListener('click', function (e) {
+  var t = e.target, b;
+  if ((b = t.closest('.room'))) { S.room = S.room === b.dataset.room ? null : b.dataset.room; update(); }
+  else if ((b = t.closest('.pick'))) toggle(b.dataset.kind, b.dataset.id);
+  else if ((b = t.closest('.n2 button'))) { S.n2 = S.n2 === b.dataset.v ? null : b.dataset.v; update(); }
+  else if ((b = t.closest('.tomap'))) toMap(b.dataset.k);
+  else if ((b = t.closest('.filters button'))) { filter = b.dataset.f; $$('.filters button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); applyFilter(); fit(); }
+  else if (t.id === 'zoomst') { var z = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', z); t.textContent = z ? '🗺 전체 보기' : '🔍 도쿄역 주변 크게'; if (map) { if (z) map.fitBounds(D.pts.filter(function (p) { return Math.abs(p.lat - 35.6812) < 0.0035 && Math.abs(p.lon - 139.7685) < 0.0045; }).map(function (p) { return [p.lat, p.lon]; }), {padding: [34, 34]}); else fit(); } }
+  else if (t.id === 'send') { $('#out').value = compose(); $('#shp').textContent = S.room ? '카톡방에 그대로 올리면 돼요.' : '숙소를 아직 안 골랐어요. 이대로 보내도 괜찮아요.'; $('#share').hidden = !navigator.share; $('#sheet').hidden = false; }
+  else if (t.id === 'close' || t.id === 'sheet') $('#sheet').hidden = true;
+  else if (t.id === 'copy') copyText(compose());
+  else if (t.id === 'share') navigator.share({text: compose()}).then(function () { $('#sheet').hidden = true; toast('보냈어요. 고마워요!'); }, function (err) { if (!err || err.name !== 'AbortError') copyText(compose()); });
+});
+$('#memo').value = S.memo;
+$('#memo').addEventListener('input', function () { S.memo = this.value; save(); });
+initMap(); update();
+</script>
+</body>
+</html>
